@@ -1,0 +1,15 @@
+name: nyc_taxi
+version: "1.0.0"
+profile: nyc_taxi
+
+# Where dbt looks for things (relative to this file).
+model-paths: ["models"]
+
+# Default materializations per folder. Staging = views (cheap, always fresh),
+# marts = tables (precomputed, fast to query).
+models:
+  nyc_taxi:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

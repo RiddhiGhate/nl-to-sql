@@ -12,6 +12,15 @@ wheels/
 # Secrets — never commit these
 .env
 
+# Local feedback database
+*.sqlite
+
+# Claude Code local config
+.claude/
+
+# Generated eval artifacts
+evals/results/
+
 # Data warehouse & raw downloads (large + regenerable)
 warehouse/
 data/raw/
@@ -20,3 +29,6 @@ data/raw/
 dbt_project/target/
 dbt_project/dbt_packages/
 dbt_project/logs/
+
+# dbt local user id
+dbt_project/.user.yml

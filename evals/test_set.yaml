@@ -1,0 +1,381 @@
+# Evaluation benchmark. Expected answers were computed by running the
+# reference_sql directly against the warehouse (ground truth, no LLM).
+#
+# `type` tells the scorer what good behavior looks like:
+#   answerable    -> agent should return the correct answer
+#   clarify       -> agent should ask a clarifying question (don't guess)
+#   unanswerable  -> agent should say the data can't answer it
+#
+# This is the initial set; expand to 40+ in step 5c.
+
+questions:
+  - id: q01
+    question: "How many yellow taxi trips were there in total?"
+    category: aggregate
+    difficulty: easy
+    type: answerable
+    expected_answer: "9,554,778 trips"
+    reference_sql: "SELECT count(*) FROM yellow_trips"
+
+  - id: q02
+    question: "How many green taxi trips were there in total?"
+    category: aggregate
+    difficulty: easy
+    type: answerable
+    expected_answer: "167,585 trips"
+    reference_sql: "SELECT count(*) FROM green_trips"
+
+  - id: q03
+    question: "How many yellow trips were there in January 2024?"
+    category: time
+    difficulty: easy
+    type: answerable
+    expected_answer: "2,964,617 trips"
+    reference_sql: >
+      SELECT count(*) FROM yellow_trips
+      WHERE tpep_pickup_datetime >= '2024-01-01' AND tpep_pickup_datetime < '2024-02-01'
+
+  - id: q04
+    question: "What is the average fare amount for yellow trips longer than 5 miles?"
+    category: filter
+    difficulty: medium
+    type: answerable
+    expected_answer: "About $47.29"
+    reference_sql: "SELECT avg(fare_amount) FROM yellow_trips WHERE trip_distance > 5"
+
+  - id: q05
+    question: "What is the busiest hour of the day for yellow pickups?"
+    category: time
+    difficulty: medium
+    type: answerable
+    expected_answer: "Hour 18 (6 PM)"
+    reference_sql: >
+      SELECT extract(hour FROM tpep_pickup_datetime) AS h FROM yellow_trips
+      GROUP BY h ORDER BY count(*) DESC LIMIT 1
+
+  - id: q06
+    question: "Which borough has the most yellow taxi pickups?"
+    category: join
+    difficulty: medium
+    type: answerable
+    expected_answer: "Manhattan"
+    reference_sql: >
+      SELECT z.Borough FROM yellow_trips t JOIN taxi_zones z ON t.PULocationID = z.LocationID
+      GROUP BY z.Borough ORDER BY count(*) DESC LIMIT 1
+
+  - id: q07
+    question: "What are the top 3 pickup zones by number of yellow trips?"
+    category: join
+    difficulty: medium
+    type: answerable
+    expected_answer: "Midtown Center, Upper East Side South, JFK Airport"
+    reference_sql: >
+      SELECT z.Zone FROM yellow_trips t JOIN taxi_zones z ON t.PULocationID = z.LocationID
+      GROUP BY z.Zone ORDER BY count(*) DESC LIMIT 3
+
+  - id: q08
+    question: "What is the average tip percentage for credit card yellow trips?"
+    category: computation
+    difficulty: medium
+    type: answerable
+    expected_answer: "About 27%"
+    reference_sql: >
+      SELECT avg(tip_amount / fare_amount * 100) FROM yellow_trips
+      WHERE payment_type = 1 AND fare_amount > 0
+
+  - id: q09
+    question: "What is the average fare per mile for yellow trips?"
+    category: computation
+    difficulty: medium
+    type: answerable
+    expected_answer: "About $10.44 per mile"
+    reference_sql: "SELECT avg(fare_amount / trip_distance) FROM yellow_trips WHERE trip_distance > 0"
+
+  - id: q10
+    question: "What percentage of yellow trips were paid by credit card?"
+    category: computation
+    difficulty: hard
+    type: answerable
+    expected_answer: "About 76%"
+    reference_sql: >
+      SELECT 100.0 * count(*) FILTER (WHERE payment_type = 1) / count(*) FROM yellow_trips
+
+  - id: q11
+    question: "Which borough had the most total taxi revenue?"
+    category: aggregate
+    difficulty: medium
+    type: answerable
+    expected_answer: "Manhattan"
+    reference_sql: >
+      SELECT borough FROM daily_zone_stats GROUP BY borough
+      ORDER BY sum(total_revenue) DESC LIMIT 1
+
+  - id: q12
+    question: "Which day in March 2024 had the most yellow trips?"
+    category: time
+    difficulty: hard
+    type: answerable
+    expected_answer: "March 9, 2024"
+    reference_sql: >
+      SELECT cast(tpep_pickup_datetime AS date) AS d FROM yellow_trips
+      WHERE tpep_pickup_datetime >= '2024-03-01' AND tpep_pickup_datetime < '2024-04-01'
+      GROUP BY d ORDER BY count(*) DESC LIMIT 1
+
+  - id: q13
+    question: "How's business?"
+    category: ambiguous
+    difficulty: hard
+    type: clarify
+    expected_answer: "The agent should ask a clarifying question instead of guessing."
+
+  - id: q14
+    question: "What's the weather impact on taxi rides?"
+    category: unanswerable
+    difficulty: hard
+    type: unanswerable
+    expected_answer: "The agent should say the data has no weather information."
+
+  - id: q15
+    question: "What is the combined total number of yellow and green taxi trips?"
+    category: aggregate
+    difficulty: easy
+    type: answerable
+    expected_answer: "About 9.7 million trips (9,722,363)"
+    reference_sql: "SELECT (SELECT count(*) FROM yellow_trips) + (SELECT count(*) FROM green_trips)"
+
+  - id: q16
+    question: "What is the average passenger count for yellow trips?"
+    category: aggregate
+    difficulty: medium
+    type: answerable
+    expected_answer: "About 1.35 passengers"
+    reference_sql: "SELECT avg(passenger_count) FROM yellow_trips WHERE passenger_count > 0"
+
+  - id: q17
+    question: "What was the total taxi revenue across all zones?"
+    category: aggregate
+    difficulty: medium
+    type: answerable
+    expected_answer: "About $257 million"
+    reference_sql: "SELECT sum(total_revenue) FROM daily_zone_stats"
+
+  - id: q18
+    question: "What is the average trip distance for yellow trips?"
+    category: aggregate
+    difficulty: medium
+    type: answerable
+    expected_answer: "About 3.3 miles"
+    reference_sql: "SELECT avg(trip_distance) FROM yellow_trips WHERE trip_distance > 0 AND trip_distance < 100"
+
+  - id: q19
+    question: "How many yellow trips had more than 4 passengers?"
+    category: filter
+    difficulty: medium
+    type: answerable
+    expected_answer: "163,825 trips"
+    reference_sql: "SELECT count(*) FROM yellow_trips WHERE passenger_count > 4"
+
+  - id: q20
+    question: "How many yellow trips had a tip greater than $10?"
+    category: filter
+    difficulty: medium
+    type: answerable
+    expected_answer: "559,252 trips"
+    reference_sql: "SELECT count(*) FROM yellow_trips WHERE tip_amount > 10"
+
+  - id: q21
+    question: "What is the average total amount for yellow trips paid in cash?"
+    category: filter
+    difficulty: medium
+    type: answerable
+    expected_answer: "About $22.88"
+    reference_sql: "SELECT avg(total_amount) FROM yellow_trips WHERE payment_type = 2"
+
+  - id: q22
+    question: "How many yellow trips recorded zero passengers?"
+    category: filter
+    difficulty: hard
+    type: answerable
+    expected_answer: "105,931 trips"
+    reference_sql: "SELECT count(*) FROM yellow_trips WHERE passenger_count = 0"
+
+  - id: q23
+    question: "How many yellow trips were there in February 2024?"
+    category: time
+    difficulty: easy
+    type: answerable
+    expected_answer: "3,007,533 trips"
+    reference_sql: >
+      SELECT count(*) FROM yellow_trips
+      WHERE tpep_pickup_datetime >= '2024-02-01' AND tpep_pickup_datetime < '2024-03-01'
+
+  - id: q24
+    question: "Which month had the most yellow trips?"
+    category: time
+    difficulty: medium
+    type: answerable
+    expected_answer: "March 2024"
+    reference_sql: >
+      SELECT date_trunc('month', tpep_pickup_datetime) AS m FROM yellow_trips
+      WHERE tpep_pickup_datetime >= '2024-01-01' AND tpep_pickup_datetime < '2024-04-01'
+      GROUP BY m ORDER BY count(*) DESC LIMIT 1
+
+  - id: q25
+    question: "On average, how many yellow trips were there per day in March 2024?"
+    category: time
+    difficulty: hard
+    type: answerable
+    expected_answer: "About 115,568 trips per day"
+    reference_sql: >
+      SELECT avg(c) FROM (
+        SELECT count(*) c FROM yellow_trips
+        WHERE tpep_pickup_datetime >= '2024-03-01' AND tpep_pickup_datetime < '2024-04-01'
+        GROUP BY cast(tpep_pickup_datetime AS date))
+
+  - id: q26
+    question: "Which day of the week has the most yellow pickups?"
+    category: time
+    difficulty: hard
+    type: answerable
+    expected_answer: "Thursday"
+    reference_sql: >
+      SELECT dayname(tpep_pickup_datetime) AS d FROM yellow_trips
+      GROUP BY d ORDER BY count(*) DESC LIMIT 1
+
+  - id: q27
+    question: "What are the top 5 dropoff zones for yellow trips?"
+    category: join
+    difficulty: medium
+    type: answerable
+    expected_answer: "Upper East Side North, Upper East Side South, Midtown Center, Times Sq/Theatre District, Murray Hill"
+    reference_sql: >
+      SELECT z.Zone FROM yellow_trips t JOIN taxi_zones z ON t.DOLocationID = z.LocationID
+      GROUP BY z.Zone ORDER BY count(*) DESC LIMIT 5
+
+  - id: q28
+    question: "Which borough has the highest average fare for yellow trips?"
+    category: join
+    difficulty: hard
+    type: answerable
+    expected_answer: "EWR (Newark Airport)"
+    reference_sql: >
+      SELECT z.Borough FROM yellow_trips t JOIN taxi_zones z ON t.PULocationID = z.LocationID
+      GROUP BY z.Borough ORDER BY avg(fare_amount) DESC LIMIT 1
+
+  - id: q29
+    question: "What are the top 3 zones by total revenue?"
+    category: join
+    difficulty: medium
+    type: answerable
+    expected_answer: "JFK Airport, LaGuardia Airport, Midtown Center"
+    reference_sql: >
+      SELECT zone FROM daily_zone_stats GROUP BY zone ORDER BY sum(total_revenue) DESC LIMIT 3
+
+  - id: q30
+    question: "How many yellow trips started in Brooklyn?"
+    category: join
+    difficulty: medium
+    type: answerable
+    expected_answer: "97,219 trips"
+    reference_sql: >
+      SELECT count(*) FROM yellow_trips t JOIN taxi_zones z ON t.PULocationID = z.LocationID
+      WHERE z.Borough = 'Brooklyn'
+
+  - id: q31
+    question: "What is the average tip amount for credit card yellow trips?"
+    category: computation
+    difficulty: medium
+    type: answerable
+    expected_answer: "About $4.21"
+    reference_sql: "SELECT avg(tip_amount) FROM yellow_trips WHERE payment_type = 1"
+
+  - id: q32
+    question: "What is the average speed in mph of yellow trips?"
+    category: computation
+    difficulty: hard
+    type: answerable
+    expected_answer: "About 14.5 mph"
+    reference_sql: >
+      SELECT avg(trip_distance / (epoch(tpep_dropoff_datetime - tpep_pickup_datetime) / 3600.0))
+      FROM yellow_trips
+      WHERE trip_distance > 0 AND epoch(tpep_dropoff_datetime - tpep_pickup_datetime) BETWEEN 60 AND 7200
+
+  - id: q33
+    question: "What percentage of yellow trips were paid in cash?"
+    category: computation
+    difficulty: medium
+    type: answerable
+    expected_answer: "About 13.9%"
+    reference_sql: >
+      SELECT 100.0 * count(*) FILTER (WHERE payment_type = 2) / count(*) FROM yellow_trips
+
+  - id: q34
+    question: "What is the average revenue per trip?"
+    category: computation
+    difficulty: medium
+    type: answerable
+    expected_answer: "About $27.42"
+    reference_sql: "SELECT sum(total_revenue) / sum(trips) FROM daily_zone_stats"
+
+  - id: q35
+    question: "What is the busiest hour for green taxi pickups?"
+    category: time
+    difficulty: medium
+    type: answerable
+    expected_answer: "Hour 17 (5 PM)"
+    reference_sql: >
+      SELECT extract(hour FROM lpep_pickup_datetime) AS h FROM green_trips
+      GROUP BY h ORDER BY count(*) DESC LIMIT 1
+
+  - id: q36
+    question: "Which borough has the most green taxi pickups?"
+    category: join
+    difficulty: medium
+    type: answerable
+    expected_answer: "Manhattan"
+    reference_sql: >
+      SELECT z.Borough FROM green_trips t JOIN taxi_zones z ON t.PULocationID = z.LocationID
+      GROUP BY z.Borough ORDER BY count(*) DESC LIMIT 1
+
+  - id: q37
+    question: "How many more yellow trips were there than green trips?"
+    category: computation
+    difficulty: hard
+    type: answerable
+    expected_answer: "9,387,193 more"
+    reference_sql: "SELECT (SELECT count(*) FROM yellow_trips) - (SELECT count(*) FROM green_trips)"
+
+  - id: q38
+    question: "Show me the best zones."
+    category: ambiguous
+    difficulty: hard
+    type: clarify
+    expected_answer: "The agent should ask what 'best' means (by trips? revenue? distance?)."
+
+  - id: q39
+    question: "What's the trend?"
+    category: ambiguous
+    difficulty: hard
+    type: clarify
+    expected_answer: "The agent should ask which metric and over what period."
+
+  - id: q40
+    question: "What is the average driver rating?"
+    category: unanswerable
+    difficulty: hard
+    type: unanswerable
+    expected_answer: "The agent should say there is no driver rating data."
+
+  - id: q41
+    question: "How many trips were cancelled?"
+    category: unanswerable
+    difficulty: hard
+    type: unanswerable
+    expected_answer: "The agent should say cancellations are not recorded in the data."
+
+  - id: q42
+    question: "What is the most common car model used for trips?"
+    category: unanswerable
+    difficulty: hard
+    type: unanswerable
+    expected_answer: "The agent should say there is no vehicle model data."

@@ -1,0 +1,131 @@
+# Business meaning of the warehouse tables and columns.
+# This is injected into the LLM prompt so it understands the data, not just
+# the column names. Keep descriptions concise but specific (units, codes,
+# gotchas, which table to prefer).
+
+tables:
+  - name: yellow_trips
+    description: >
+      Yellow cab trips in NYC. One row per trip. Yellow cabs operate mostly in
+      Manhattan and at the airports. This is the largest trip table.
+    synonyms: ["yellow taxi", "yellow cab", "yellow"]
+    columns:
+      - name: tpep_pickup_datetime
+        type: timestamp
+        description: "When the meter started (trip pickup). Use this for time-based filtering."
+      - name: tpep_dropoff_datetime
+        type: timestamp
+        description: "When the meter stopped (trip dropoff)."
+      - name: passenger_count
+        type: bigint
+        description: "Number of passengers (driver-entered, sometimes null/0)."
+      - name: trip_distance
+        type: double
+        description: "Trip distance in miles."
+      - name: PULocationID
+        type: integer
+        description: "Pickup zone id. Join to taxi_zones.LocationID for borough/zone names."
+      - name: DOLocationID
+        type: integer
+        description: "Dropoff zone id. Join to taxi_zones.LocationID for borough/zone names."
+      - name: payment_type
+        type: bigint
+        description: >
+          Payment method code: 1=Credit card, 2=Cash, 3=No charge, 4=Dispute,
+          5=Unknown, 6=Voided trip. Tips are usually only recorded for credit card (1).
+      - name: fare_amount
+        type: double
+        description: "Metered fare in USD, EXCLUDING tip, tolls, and surcharges."
+      - name: tip_amount
+        type: double
+        description: "Tip in USD. Typically only populated for credit card payments."
+      - name: total_amount
+        type: double
+        description: "Total charged to the passenger in USD, INCLUDING tip, tolls, and surcharges."
+
+  - name: green_trips
+    description: >
+      Green cab (Boro taxi) trips. One row per trip. Green cabs serve the outer
+      boroughs and upper Manhattan. Much smaller than yellow_trips.
+    synonyms: ["green taxi", "green cab", "boro taxi", "green"]
+    columns:
+      - name: lpep_pickup_datetime
+        type: timestamp
+        description: "When the meter started (trip pickup). Use this for time-based filtering."
+      - name: lpep_dropoff_datetime
+        type: timestamp
+        description: "When the meter stopped (trip dropoff)."
+      - name: trip_distance
+        type: double
+        description: "Trip distance in miles."
+      - name: PULocationID
+        type: integer
+        description: "Pickup zone id. Join to taxi_zones.LocationID."
+      - name: DOLocationID
+        type: integer
+        description: "Dropoff zone id. Join to taxi_zones.LocationID."
+      - name: payment_type
+        type: bigint
+        description: "Same codes as yellow_trips: 1=Credit card, 2=Cash, etc."
+      - name: fare_amount
+        type: double
+        description: "Metered fare in USD, excluding tip/tolls/surcharges."
+      - name: tip_amount
+        type: double
+        description: "Tip in USD. Usually only for credit card payments."
+      - name: total_amount
+        type: double
+        description: "Total charged in USD, including tip/tolls/surcharges."
+
+  - name: taxi_zones
+    description: >
+      Lookup table mapping location ids to NYC boroughs and named zones.
+      Join trip tables on PULocationID/DOLocationID = taxi_zones.LocationID.
+    synonyms: ["zones", "neighborhoods", "boroughs", "locations"]
+    columns:
+      - name: LocationID
+        type: bigint
+        description: "Zone id. Matches PULocationID / DOLocationID in trip tables."
+      - name: Borough
+        type: varchar
+        description: "NYC borough, e.g. Manhattan, Queens, Brooklyn, Bronx, Staten Island."
+      - name: Zone
+        type: varchar
+        description: "Named neighborhood/zone, e.g. 'JFK Airport', 'Midtown Center'."
+      - name: service_zone
+        type: varchar
+        description: "Service category, e.g. 'Yellow Zone', 'Boro Zone', 'Airports'."
+
+  - name: daily_zone_stats
+    description: >
+      Pre-aggregated daily stats per pickup zone and cab type (Jan-Mar 2024).
+      One row per (trip_date, pickup zone, cab_type). PREFER THIS TABLE for
+      questions about daily trends or per-zone/per-borough totals -- it is much
+      faster than scanning the raw trip tables. Do NOT use it for trip-level
+      detail (individual fares, distances, passenger counts).
+    synonyms: ["daily stats", "zone stats", "daily summary"]
+    columns:
+      - name: trip_date
+        type: date
+        description: "The calendar date of the trips."
+      - name: pickup_location_id
+        type: integer
+        description: "Pickup zone id. Join to taxi_zones.LocationID if you need names (borough/zone already included below)."
+      - name: borough
+        type: varchar
+        description: "Pickup borough (already joined in)."
+      - name: zone
+        type: varchar
+        description: "Pickup zone name (already joined in)."
+      - name: cab_type
+        type: varchar
+        description: "'yellow' or 'green'."
+      - name: trips
+        type: bigint
+        description: "Number of trips that day in that zone for that cab type."
+      - name: total_revenue
+        type: double
+        description: "Sum of total_amount (USD) for those trips."
+      - name: avg_distance
+        type: double
+        description: "Average trip_distance (miles) for those trips."

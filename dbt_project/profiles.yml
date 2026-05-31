@@ -1,0 +1,9 @@
+nyc_taxi:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      # Path is relative to where dbt is invoked. We run dbt from inside
+      # dbt_project/ (see scripts/run_dbt.sh), so this points to the warehouse.
+      path: ../warehouse/nyc.duckdb
+      threads: 4

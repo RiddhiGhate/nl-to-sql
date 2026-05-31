@@ -1,0 +1,47 @@
+# Few-shot examples: (question -> correct DuckDB SQL) pairs shown to the LLM.
+# These teach common patterns: date-range filtering, joining to taxi_zones,
+# safe division, payment_type codes, and preferring the daily_zone_stats mart.
+
+examples:
+  - question: "How many yellow taxi trips were there in March 2024?"
+    sql: >
+      SELECT count(*) AS trips
+      FROM yellow_trips
+      WHERE tpep_pickup_datetime >= '2024-03-01'
+        AND tpep_pickup_datetime < '2024-04-01'
+
+  - question: "What are the top 5 pickup zones by number of yellow trips?"
+    sql: >
+      SELECT z.Zone, count(*) AS trips
+      FROM yellow_trips t
+      JOIN taxi_zones z ON t.PULocationID = z.LocationID
+      GROUP BY z.Zone
+      ORDER BY trips DESC
+      LIMIT 5
+
+  - question: "What is the average fare per mile for yellow trips?"
+    sql: >
+      SELECT avg(fare_amount / trip_distance) AS avg_fare_per_mile
+      FROM yellow_trips
+      WHERE trip_distance > 0
+
+  - question: "What is the busiest hour of the day for yellow pickups?"
+    sql: >
+      SELECT extract(hour FROM tpep_pickup_datetime) AS hour_of_day, count(*) AS trips
+      FROM yellow_trips
+      GROUP BY hour_of_day
+      ORDER BY trips DESC
+      LIMIT 1
+
+  - question: "What percentage of yellow trips were paid by credit card?"
+    sql: >
+      SELECT 100.0 * count(*) FILTER (WHERE payment_type = 1) / count(*) AS pct_credit_card
+      FROM yellow_trips
+
+  - question: "Which borough had the most total taxi revenue?"
+    sql: >
+      SELECT borough, sum(total_revenue) AS revenue
+      FROM daily_zone_stats
+      GROUP BY borough
+      ORDER BY revenue DESC
+      LIMIT 1
